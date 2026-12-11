@@ -6,16 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>MotoControl</title>
-  
 <link rel="manifest" href="./manifest.json">
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .catch(console.error);
-  });
-}
-</script>
 <style>
 :root {
   color-scheme: dark;
@@ -25,6 +16,7 @@ if ("serviceWorker" in navigator) {
   --text: #f5f5f5;
   --muted: #a0a0a0;
   --green: #4ade80;
+  --red: #f87171;
 }
 * {
   box-sizing: border-box;
@@ -40,7 +32,7 @@ body {
 main {
   max-width: 520px;
   margin: auto;
-  padding: 20px 18px 40px;
+  padding: 20px 18px 115px;
 }
 header {
   display: flex;
@@ -54,9 +46,10 @@ header {
   font-weight: 600;
   letter-spacing: -.5px;
 }
-.version {
+.version, .caption {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .eyebrow {
   color: var(--muted);
@@ -68,6 +61,11 @@ h1 {
   font-size: 30px;
   letter-spacing: -1px;
   margin: 8px 0;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 18px;
 }
 .description {
   color: var(--muted);
@@ -89,7 +87,7 @@ label {
 .field {
   margin-bottom: 20px;
 }
-input {
+input, select {
   width: 100%;
   min-width: 0;
   padding: 13px 15px;
@@ -99,8 +97,9 @@ input {
   border: 1px solid var(--border);
   border-radius: 13px;
   outline: none;
+  font-family: inherit;
 }
-input:focus {
+input:focus, select:focus {
   border-color: #888;
 }
 .grid {
@@ -135,11 +134,6 @@ button {
   color: white;
   font-weight: 600;
 }
-.caption {
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
 .total {
   font-size: 38px;
   font-weight: 600;
@@ -152,6 +146,7 @@ button {
   font-weight: 600;
   margin-top: 6px;
   letter-spacing: -.5px;
+  overflow-wrap: anywhere;
 }
 .line {
   height: 1px;
@@ -166,12 +161,98 @@ button {
   background: #242424;
   color: white;
   font-weight: 500;
+  margin-bottom: 10px;
 }
 .action:active {
   background: #404040;
 }
+.primary {
+  background: var(--green);
+  color: #000;
+  border-color: var(--green);
+  font-weight: 600;
+}
 .reset {
   background: transparent;
+}
+.danger {
+  color: var(--red);
+}
+.green {
+  color: var(--green);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+}
+.row + .row {
+  border-top: 1px solid #222;
+}
+.row strong {
+  white-space: nowrap;
+}
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.progress {
+  height: 7px;
+  border-radius: 20px;
+  background: #252525;
+  overflow: hidden;
+  margin: 15px 0;
+}
+.progress div {
+  height: 100%;
+  background: var(--green);
+  border-radius: 20px;
+  transition: width .2s;
+}
+.screen {
+  display: none;
+}
+.screen.active {
+  display: block;
+}
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #080808;
+  border-top: 1px solid var(--border);
+  padding: 12px 4px calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+.nav-inner {
+  display: flex;
+  max-width: 520px;
+  margin: auto;
+}
+nav button {
+  flex: 1;
+  background: none;
+  border: 0;
+  color: #888;
+  font-size: 10px;
+  padding: 3px;
+}
+nav button.active {
+  color: var(--green);
+}
+nav svg {
+  display: block;
+  width: 23px;
+  height: 23px;
+  margin: 0 auto 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 footer {
   text-align: center;
@@ -179,234 +260,1211 @@ footer {
   color: #777;
   margin-top: 25px;
 }
+.notice {
+  padding: 12px;
+  border: 1px solid #444;
+  border-radius: 12px;
+  color: #ddd;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 15px;
+}
+.history-item {
+  border-bottom: 1px solid #292929;
+  padding: 15px 0;
+}
+.history-item:last-child {
+  border-bottom: 0;
+}
+.mini {
+  border: 1px solid #333;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text);
+  padding: 8px 13px;
+  font-size: 12px;
+}
+#toast {
+  display: none;
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 13px 20px;
+  background: #292929;
+  border: 1px solid #444;
+  border-radius: 30px;
+  z-index: 100;
+  font-size: 13px;
+  text-align: center;
+}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <div class="brand">MotoControl</div>
-    <div class="version">V1.0</div>
-  </header>
+<header>
+  <div class="brand">MotoControl</div>
+  <div class="version">V2.0</div>
+</header>
 
+<!-- INÍCIO -->
+<section id="home" class="screen active">
   <div class="eyebrow">MINHA OPERAÇÃO</div>
-  <h1>Combustível</h1>
-  <div class="description">
-    Calcule seus custos e organize suas reservas.
-  </div>
+  <h1>Visão geral</h1>
+  <div class="description" id="todayDate"></div>
 
-  <section class="card">
-    <div class="field">
-      <label for="km">Quilômetros rodados</label>
-      <input id="km" inputmode="decimal"
-        placeholder="Ex.: 100">
-    </div>
-
-    <div class="field">
-      <label for="fat">Faturamento do dia (R$)</label>
-      <input id="fat" inputmode="decimal"
-        placeholder="Ex.: 150,00">
-    </div>
-
-    <div class="grid">
-      <div class="field">
-        <label for="price">Gasolina (R$/l)</label>
-        <input id="price" inputmode="decimal"
-          value="6,30">
-      </div>
-      <div class="field">
-        <label for="cons">Consumo (km/l)</label>
-        <input id="cons" inputmode="decimal"
-          value="40">
-      </div>
-    </div>
-
-    <label>Reserva por quilômetro</label>
-    <div class="options">
-      <button data-rate="0.16">R$ 0,16</button>
-      <button data-rate="0.18" class="active">
-        R$ 0,18
-      </button>
-      <button data-rate="0.20">R$ 0,20</button>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="caption">
-      Transferir para combustível
-    </div>
-    <div class="total" id="reserve">R$ 0,00</div>
-
-    <button class="action" id="copy">
-      Copiar valor
-    </button>
-
+  <div class="card">
+    <div class="caption">Faturamento de hoje</div>
+    <div class="total" id="homeGross">R$ 0,00</div>
     <div class="line"></div>
-
+    <div class="caption">Resultado após provisões</div>
+    <div class="value green" id="homeNet">R$ 0,00</div>
+    <div class="line"></div>
     <div class="grid">
       <div>
-        <div class="caption">Custo estimado</div>
-        <div class="value" id="cost">R$ 0,00</div>
-      </div>
-      <div>
-        <div class="caption">Margem de segurança</div>
-        <div class="value" id="margin">R$ 0,00</div>
-      </div>
-      <div>
-        <div class="caption">Saldo após combustível</div>
-        <div class="value" id="balance">R$ 0,00</div>
+        <div class="caption">Quilometragem</div>
+        <div class="value" id="homeKm">0 km</div>
       </div>
       <div>
         <div class="caption">Receita por km</div>
-        <div class="value" id="revenue">R$ 0,00</div>
+        <div class="value" id="homeRpk">R$ 0,00</div>
       </div>
     </div>
+  </div>
 
-    <div class="line"></div>
+  <div class="card">
+    <h2>Distribuição de hoje</h2>
+    <div id="homeDistribution"></div>
+  </div>
 
+  <div class="card">
+    <h2>Meta diária</h2>
+    <div class="value" id="goalText"></div>
+    <div class="progress">
+      <div id="goalBar"></div>
+    </div>
+    <div class="caption" id="goalRemaining"></div>
+  </div>
+
+  <button class="action primary" onclick="show('calc')">
+    Registrar operação
+  </button>
+
+  <div class="card">
+    <h2>Desempenho do mês</h2>
     <div class="grid">
       <div>
-        <div class="caption">Custo por km</div>
-        <div class="value" id="perkm">R$ 0,00</div>
+        <div class="caption">Faturamento</div>
+        <div class="value" id="monthGross"></div>
+      </div>
+      <div>
+        <div class="caption">Disponível para contas</div>
+        <div class="value green" id="monthNet"></div>
+      </div>
+      <div>
+        <div class="caption">Distância</div>
+        <div class="value" id="monthKm"></div>
+      </div>
+      <div>
+        <div class="caption">Dias trabalhados</div>
+        <div class="value" id="monthDays"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULADORA -->
+<section id="calc" class="screen">
+  <div class="eyebrow">MINHA OPERAÇÃO</div>
+  <h1>Calculadora</h1>
+  <div class="description">
+    Calcule seus custos e distribua seus ganhos.
+  </div>
+
+  <div class="card">
+    <div class="field">
+      <label for="date">Data da operação</label>
+      <input id="date" type="date">
+    </div>
+    <div class="field">
+      <label for="km">Quilômetros rodados</label>
+      <input id="km" inputmode="decimal" placeholder="Ex.: 100">
+    </div>
+    <div class="field">
+      <label for="fat">Faturamento (R$)</label>
+      <input id="fat" inputmode="decimal" placeholder="Ex.: 150,00">
+    </div>
+    <div class="grid">
+      <div class="field">
+        <label for="price">Combustível (R$/l)</label>
+        <input id="price" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="cons">Consumo (km/l)</label>
+        <input id="cons" inputmode="decimal">
+      </div>
+    </div>
+    <label>Reserva de combustível por km</label>
+    <div class="options" id="rateOptions">
+      <button data-rate="0.16">R$ 0,16</button>
+      <button data-rate="0.18">R$ 0,18</button>
+      <button data-rate="0.20">R$ 0,20</button>
+    </div>
+    <div class="field" style="margin-top:16px">
+      <label for="rate">Valor personalizado (R$/km)</label>
+      <input id="rate" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="extra">Outros custos da jornada (R$)</label>
+      <input id="extra" inputmode="decimal" placeholder="0,00">
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="note">Observação (opcional)</label>
+      <input id="note" placeholder="Ex.: iFood e entregas particulares">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="caption">Transferir para combustível</div>
+    <div class="total" id="reserve"></div>
+    <button class="action" onclick="copyValue(current.fuel)">
+      Copiar valor
+    </button>
+    <div class="line"></div>
+    <div class="grid">
+      <div>
+        <div class="caption">Custo estimado</div>
+        <div class="value" id="cost"></div>
+      </div>
+      <div>
+        <div class="caption">Margem de segurança</div>
+        <div class="value" id="margin"></div>
+      </div>
+      <div>
+        <div class="caption">Saldo após combustível</div>
+        <div class="value" id="balance"></div>
+      </div>
+      <div>
+        <div class="caption">Receita por km</div>
+        <div class="value" id="revenue"></div>
+      </div>
+    </div>
+    <div class="line"></div>
+    <div class="grid">
+      <div>
+        <div class="caption">Custo de combustível/km</div>
+        <div class="value" id="perkm"></div>
       </div>
       <div>
         <div class="caption">Litros consumidos</div>
-        <div class="value" id="liters">0,00 L</div>
+        <div class="value" id="liters"></div>
       </div>
     </div>
-  </section>
+    <div id="fuelWarning" class="notice" style="display:none;margin-top:18px">
+      Sua reserva está abaixo do custo estimado de combustível.
+    </div>
+  </div>
 
-  <button class="action reset" id="reset">
+  <div class="card">
+    <h2>Distribuição financeira</h2>
+    <div id="calcDistribution"></div>
+    <div class="line"></div>
+    <div class="caption">Resultado após provisões operacionais</div>
+    <div class="value" id="operating"></div>
+    <div class="line"></div>
+    <div class="caption">Disponível para contas</div>
+    <div class="total" id="available"></div>
+    <button class="action" onclick="copyDistribution()">
+      Copiar distribuição
+    </button>
+  </div>
+
+  <button class="action primary" onclick="saveOperation()">
+    Salvar operação
+  </button>
+  <button class="action reset" onclick="resetCalc()">
     Novo cálculo
   </button>
+</section>
 
-  <footer>
-    MotoControl · Gestão inteligente da sua operação
-  </footer>
+<!-- RESERVAS -->
+<section id="wallets" class="screen">
+  <div class="eyebrow">GESTÃO FINANCEIRA</div>
+  <h1>Reservas</h1>
+  <div class="description">
+    Controle o dinheiro destinado a cada caixinha.
+  </div>
+  <div class="card">
+    <div class="caption">Saldo total das reservas</div>
+    <div class="total" id="walletTotal"></div>
+    <div id="walletList"></div>
+  </div>
+
+  <div class="notice">
+    Os saldos são controles internos. O aplicativo não movimenta dinheiro no banco. Registre suas transferências e retiradas reais.
+  </div>
+
+  <div class="card">
+    <h2>Movimentar reserva</h2>
+    <div class="field">
+      <label for="movementWallet">Caixinha</label>
+      <select id="movementWallet">
+        <option value="fuel">Combustível</option>
+        <option value="maintenance">Manutenção</option>
+        <option value="emergency">Imprevistos</option>
+        <option value="savings">Reserva financeira</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="movementType">Movimentação</label>
+      <select id="movementType">
+        <option value="in">Adicionar dinheiro</option>
+        <option value="out">Retirar dinheiro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="movementAmount">Valor (R$)</label>
+      <input id="movementAmount" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="movementNote">Descrição</label>
+      <input id="movementNote" placeholder="Ex.: Troca de óleo">
+    </div>
+    <button class="action" onclick="addMovement()">
+      Registrar movimentação
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>Registrar abastecimento</h2>
+    <div class="field">
+      <label for="fuelDate">Data</label>
+      <input id="fuelDate" type="date">
+    </div>
+    <div class="grid">
+      <div class="field">
+        <label for="fuelAmount">Valor pago (R$)</label>
+        <input id="fuelAmount" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label for="fuelLiters">Litros</label>
+        <input id="fuelLiters" inputmode="decimal">
+      </div>
+    </div>
+    <div class="field">
+      <label for="odometer">Odômetro total (km)</label>
+      <input id="odometer" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="fullTank">Completou o tanque?</label>
+      <select id="fullTank">
+        <option value="yes">Sim</option>
+        <option value="no">Não</option>
+      </select>
+    </div>
+    <button class="action" onclick="addFuel()">
+      Salvar abastecimento
+    </button>
+    <div class="caption">
+      O valor será descontado da reserva de combustível.
+    </div>
+    <div class="line"></div>
+    <div class="caption">Último consumo real calculado</div>
+    <div class="value" id="realConsumption">—</div>
+    <div class="caption">
+      Calculado entre dois abastecimentos de tanque cheio.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Extrato de movimentações</h2>
+    <div id="movementHistory"></div>
+  </div>
+</section>
+
+<!-- HISTÓRICO -->
+<section id="history" class="screen">
+  <div class="eyebrow">DESEMPENHO</div>
+  <h1>Histórico</h1>
+  <div class="description">
+    Acompanhe a evolução da sua operação.
+  </div>
+
+  <div class="options" style="margin-bottom:16px" id="periodOptions">
+    <button data-period="today">Hoje</button>
+    <button data-period="week">Semana</button>
+    <button data-period="month" class="active">Mês</button>
+    <button data-period="all">Tudo</button>
+  </div>
+
+  <div class="card">
+    <div class="caption">Faturamento do período</div>
+    <div class="total" id="histGross"></div>
+    <div class="grid">
+      <div>
+        <div class="caption">Disponível para contas</div>
+        <div class="value green" id="histNet"></div>
+      </div>
+      <div>
+        <div class="caption">Resultado após provisões</div>
+        <div class="value" id="histOperating"></div>
+      </div>
+      <div>
+        <div class="caption">Quilômetros</div>
+        <div class="value" id="histKm"></div>
+      </div>
+      <div>
+        <div class="caption">Receita por km</div>
+        <div class="value" id="histRpk"></div>
+      </div>
+    </div>
+    <div class="line"></div>
+    <div id="histDistribution"></div>
+  </div>
+
+  <div class="card">
+    <h2>Faturamento por dia</h2>
+    <div id="dailyChart"></div>
+  </div>
+
+  <div class="card">
+    <h2>Operações registradas</h2>
+    <div id="operationHistory"></div>
+  </div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<section id="settings" class="screen">
+  <div class="eyebrow">PERSONALIZAÇÃO</div>
+  <h1>Ajustes</h1>
+  <div class="description">
+    Configure o MotoControl para sua realidade.
+  </div>
+
+  <div class="card">
+    <h2>Combustível</h2>
+    <div class="field">
+      <label for="setPrice">Preço por litro (R$)</label>
+      <input id="setPrice" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="setCons">Consumo médio (km/l)</label>
+      <input id="setCons" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="setFuel">Reserva de combustível (R$/km)</label>
+      <input id="setFuel" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Reservas e metas</h2>
+    <div class="field">
+      <label for="setMaintenance">Manutenção (R$/km)</label>
+      <input id="setMaintenance" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="setEmergency">Imprevistos (R$/km)</label>
+      <input id="setEmergency" inputmode="decimal">
+    </div>
+    <div class="field">
+      <label for="setSavings">Reserva financeira (%)</label>
+      <input id="setSavings" inputmode="decimal">
+    </div>
+    <div class="caption" style="margin-bottom:20px">
+      Percentual aplicado sobre o resultado positivo após as provisões operacionais.
+    </div>
+    <div class="field">
+      <label for="setGoal">Meta diária de faturamento (R$)</label>
+      <input id="setGoal" inputmode="decimal">
+    </div>
+    <button class="action primary" onclick="saveSettings()">
+      Salvar configurações
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>Dados e segurança</h2>
+    <button class="action" onclick="exportBackup()">
+      Exportar backup
+    </button>
+    <button class="action" onclick="$('importFile').click()">
+      Restaurar backup
+    </button>
+    <input id="importFile" type="file" accept=".json" hidden>
+    <button class="action reset danger" onclick="clearData()">
+      Apagar todos os registros
+    </button>
+    <div class="caption">
+      Seus dados ficam armazenados neste dispositivo.
+      Exporte backups regularmente.
+    </div>
+  </div>
+  <div class="card">
+    <h2>Sobre o MotoControl</h2>
+    <div class="caption">
+      Versão 2.0<br>
+      Gestão inteligente da sua operação.<br>
+      Desenvolvido para controle financeiro de entregas.
+    </div>
+  </div>
+</section>
+
+<footer>
+  MotoControl · Gestão inteligente da sua operação
+</footer>
 </main>
 
+<nav>
+<div class="nav-inner">
+  <button data-screen="home" class="active" onclick="show('home')">
+    <svg viewBox="0 0 24 24">
+      <path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/>
+    </svg>
+    Início
+  </button>
+  <button data-screen="calc" onclick="show('calc')">
+    <svg viewBox="0 0 24 24">
+      <rect x="5" y="2" width="14" height="20" rx="2"/>
+      <path d="M8 6h8M8 11h1m6 0h1M8 15h1m6 0h1M8 19h1m6 0h1"/>
+    </svg>
+    Calcular
+  </button>
+  <button data-screen="wallets" onclick="show('wallets')">
+    <svg viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="15" rx="3"/>
+      <path d="M3 8l14-5v2M21 11h-6a2 2 0 000 4h6"/>
+    </svg>
+    Reservas
+  </button>
+  <button data-screen="history" onclick="show('history')">
+    <svg viewBox="0 0 24 24">
+      <path d="M3 3v18h18M7 16v-4m5 4V8m5 8V4"/>
+    </svg>
+    Histórico
+  </button>
+  <button data-screen="settings" onclick="show('settings')">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>
+      <circle cx="12" cy="12" r="8"/>
+    </svg>
+    Ajustes
+  </button>
+</div>
+</nav>
+
+<div id="toast"></div>
+
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
-const fields = ["km", "fat", "price", "cons"];
-let rate = 0.18;
-let reserve = 0;
+const KEY = "motocontrol_v2";
+const names = {
+  fuel: "Combustível",
+  maintenance: "Manutenção",
+  emergency: "Imprevistos",
+  savings: "Reserva financeira"
+};
+const keys = Object.keys(names);
+const defaults = {
+  price: 6.30,
+  cons: 40,
+  fuel: 0.18,
+  maintenance: 0.10,
+  emergency: 0.03,
+  savings: 15,
+  goal: 200
+};
+const money = v => Number(v || 0).toLocaleString("pt-BR", {
+  style: "currency", currency: "BRL"
+});
+const decimal = v => Number(v || 0).toLocaleString("pt-BR", {
+  maximumFractionDigits: 2
+});
+const round = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const parse = v => {
+  let s = String(v ?? "").trim();
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+};
+const num = id => {
+  const n = parse($(id).value);
+  return Number.isFinite(n) ? n : 0;
+};
+const today = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+};
+const dateBR = s => String(s).split("-").reverse().join("/");
+const uid = () => Date.now().toString(36) +
+  Math.random().toString(36).slice(2);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;",
+  '"':"&quot;", "'":"&#39;"
+}[c]));
 
-const money = value => value.toLocaleString(
-  "pt-BR", {
-    style: "currency",
-    currency: "BRL"
-  }
-);
+let state = {
+  settings: {...defaults},
+  operations: [],
+  movements: [],
+  draft: {}
+};
+let current = {};
+let period = "month";
+let toastTimer;
 
-function number(id) {
-  const value = Number(
-    $(id).value.trim().replace(",", ".")
-  );
-  return Number.isFinite(value)
-    ? Math.max(0, value) : 0;
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    $("toast").style.display = "none";
+  }, 2600);
 }
 
-function save() {
-  const data = { rate };
-  fields.forEach(id => data[id] = $(id).value);
+function persist() {
   try {
-    localStorage.setItem(
-      "motocontrol", JSON.stringify(data)
-    );
-  } catch (e) {}
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch(e) {
+    alert("Não foi possível salvar os dados. Verifique o armazenamento do navegador.");
+    return false;
+  }
 }
+
+function commit(next) {
+  const previous = state;
+  state = next;
+  if (!persist()) {
+    state = previous;
+    return false;
+  }
+  return true;
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state = {
+        ...state,
+        ...saved,
+        settings: {...defaults, ...saved.settings}
+      };
+    } else {
+      const old = JSON.parse(localStorage.getItem("motocontrol") || "null");
+      if (old) {
+        if (parse(old.price) > 0) state.settings.price = parse(old.price);
+        if (parse(old.cons) > 0) state.settings.cons = parse(old.cons);
+        if (parse(old.rate) >= 0) state.settings.fuel = parse(old.rate);
+        state.draft = {
+          km: old.km || "",
+          fat: old.fat || ""
+        };
+      }
+    }
+  } catch(e) {
+    alert("Não foi possível carregar os dados anteriores.");
+  }
+}
+
+function show(screen) {
+  document.querySelectorAll(".screen").forEach(el => {
+    el.classList.toggle("active", el.id === screen);
+  });
+  document.querySelectorAll("[data-screen]").forEach(el => {
+    el.classList.toggle("active", el.dataset.screen === screen);
+  });
+  renderAll();
+  window.scrollTo(0, 0);
+}
+
+function row(label, value, color = "") {
+  return `<div class="row">
+    <span class="caption">${esc(label)}</span>
+    <strong class="${color}">${money(value)}</strong>
+  </div>`;
+}
+
+function distribution(data, copy = false) {
+  let html = "";
+  keys.forEach(key => {
+    html += `<div class="row">
+      <span class="caption">${names[key]}</span>
+      <div style="text-align:right">
+        <strong>${money(data[key])}</strong>
+        ${copy ? `<button class="mini" style="display:block;margin:7px 0 0 auto" onclick="copyValue(current.${key})">Copiar</button>` : ""}
+      </div>
+    </div>`;
+  });
+  html += row("Outros custos", data.extra);
+  html += row("Disponível para contas", data.available,
+    data.available < 0 ? "danger" : "green");
+  return html;
+}
+
+function setText(id, value) {
+  $(id).textContent = value;
+}
+
+function setMoney(id, value) {
+  setText(id, money(value));
+  $(id).style.color = value < 0 ? "var(--red)" : "";
+}
+
+const calcFields = [
+  "date","km","fat","price","cons","rate","extra","note"
+];
 
 function calculate() {
-  const km = number("km");
-  const fat = number("fat");
-  const price = number("price");
-  const cons = number("cons");
-
+  const s = state.settings;
+  const km = num("km");
+  const gross = num("fat");
+  const price = num("price");
+  const cons = num("cons");
+  const rate = num("rate");
+  const extra = round(num("extra"));
   const liters = cons > 0 ? km / cons : 0;
-  const cost = liters * price;
-  const margin = reserve = km * rate;
-  const difference = margin - cost;
+  const cost = round(liters * price);
+  const fuel = round(km * rate);
+  const maintenance = round(km * s.maintenance);
+  const emergency = round(km * s.emergency);
+  const operating = round(gross - fuel - maintenance - emergency - extra);
+  const savings = round(Math.max(0, operating) * s.savings / 100);
+  const available = round(operating - savings);
 
-  $("reserve").textContent = money(reserve);
-  $("cost").textContent = cons > 0
-    ? money(cost) : "—";
-  $("margin").textContent = cons > 0
-    ? money(difference) : "—";
-  $("margin").style.color = difference < 0
-    ? "#f87171" : "#f5f5f5";
-  $("balance").textContent = money(fat - reserve);
-  $("revenue").textContent = money(
-    km > 0 ? fat / km : 0
-  );
-  $("perkm").textContent = cons > 0
-    ? money(price / cons) : "—";
-  $("liters").textContent = cons > 0
-    ? liters.toFixed(2).replace(".", ",") + " L"
-    : "—";
+  current = {
+    date: $("date").value,
+    km, gross, price, cons, rate, extra,
+    liters, cost, fuel, maintenance, emergency,
+    operating, savings, available,
+    note: $("note").value
+  };
 
-  save();
-}
+  setMoney("reserve", fuel);
+  setText("cost", cons > 0 ? money(cost) : "—");
+  setText("margin", cons > 0 ? money(fuel - cost) : "—");
+  $("margin").style.color = fuel < cost ? "var(--red)" : "";
+  setMoney("balance", gross - fuel);
+  setMoney("revenue", km > 0 ? gross / km : 0);
+  setText("perkm", cons > 0 ? money(price / cons) : "—");
+  setText("liters", cons > 0 ? decimal(liters) + " L" : "—");
+  setMoney("operating", operating);
+  setMoney("available", available);
 
-function selectRate(value) {
-  rate = value;
-  document.querySelectorAll("[data-rate]")
-    .forEach(button => {
-      button.classList.toggle(
-        "active",
-        Number(button.dataset.rate) === rate
-      );
-    });
-  calculate();
-}
+  $("fuelWarning").style.display =
+    cons > 0 && fuel < cost ? "block" : "none";
 
-fields.forEach(id => {
-  $(id).addEventListener("input", calculate);
-});
+  $("calcDistribution").innerHTML = distribution(current, true);
 
-document.querySelectorAll("[data-rate]")
-  .forEach(button => {
-    button.addEventListener("click", () => {
-      selectRate(Number(button.dataset.rate));
-    });
+  document.querySelectorAll("[data-rate]").forEach(btn => {
+    btn.classList.toggle("active", Number(btn.dataset.rate) === rate);
   });
 
-$("copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(
-      reserve.toFixed(2).replace(".", ",")
-    );
-    $("copy").textContent = "Valor copiado!";
-    setTimeout(() => {
-      $("copy").textContent = "Copiar valor";
-    }, 1500);
-  } catch (e) {
-    alert("Valor da reserva: " + money(reserve));
-  }
-});
+  calcFields.forEach(id => state.draft[id] = $(id).value);
+  persist();
+}
 
-$("reset").addEventListener("click", () => {
+function fillCalc(useDraft = true) {
+  const s = state.settings;
+  $("date").value = today();
   $("km").value = "";
   $("fat").value = "";
-  calculate();
-  $("km").focus();
-});
+  $("price").value = decimal(s.price);
+  $("cons").value = decimal(s.cons);
+  $("rate").value = decimal(s.fuel);
+  $("extra").value = "";
+  $("note").value = "";
 
-try {
-  const saved = JSON.parse(
-    localStorage.getItem("motocontrol")
-  );
-  if (saved) {
-    fields.forEach(id => {
-      if (saved[id] !== undefined) {
-        $(id).value = saved[id];
+  if (useDraft) {
+    calcFields.forEach(id => {
+      if (state.draft[id] !== undefined) {
+        $(id).value = state.draft[id];
       }
     });
-    if ([0.16, 0.18, 0.20].includes(saved.rate)) {
-      rate = saved.rate;
-    }
   }
-} catch (e) {}
+  calculate();
+}
 
-selectRate(rate);
+function resetCalc() {
+  state.draft = {};
+  fillCalc(false);
+}
+
+async function copyValue(value) {
+  const text = Number(value).toFixed(2).replace(".", ",");
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Valor copiado!");
+  } catch(e) {
+    alert("Valor: " + text);
+  }
+}
+
+async function copyDistribution() {
+  const text = [
+    "MotoControl — " + dateBR(current.date),
+    "Faturamento: " + money(current.gross),
+    "Distância: " + decimal(current.km) + " km",
+    ...keys.map(k => names[k] + ": " + money(current[k])),
+    "Outros custos: " + money(current.extra),
+    "Disponível para contas: " + money(current.available)
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Distribuição copiada!");
+  } catch(e) {
+    alert(text);
+  }
+}
+
+function saveOperation() {
+  const required = ["km","fat","price","cons","rate"];
+  if (required.some(id => !$(id).value.trim() ||
+      !Number.isFinite(parse($(id).value)))) {
+    return alert("Preencha os campos com valores válidos.");
+  }
+  if (current.cons <= 0 || current.price <= 0 ||
+      !current.date || current.date > today()) {
+    return alert("Verifique a data, o preço e o consumo.");
+  }
+  if ($("extra").value.trim() &&
+      !Number.isFinite(parse($("extra").value))) {
+    return alert("Verifique os outros custos.");
+  }
+  if (current.km === 0 && current.gross === 0) {
+    return alert("Informe a quilometragem ou o faturamento.");
+  }
+  if (current.fuel < current.cost &&
+      !confirm("A reserva de combustível está abaixo do custo estimado. Salvar mesmo assim?")) return;
+
+  if (!confirm("Salvar esta operação e provisionar os valores nas caixinhas?")) return;
+
+  const op = {...current, id: uid()};
+  const next = {
+    ...state,
+    operations: [...state.operations, op],
+    draft: {}
+  };
+  if (!commit(next)) return;
+  resetCalc();
+  show("home");
+  toast("Operação registrada!");
+}
+
+function getOperations(p) {
+  const t = today();
+  const start = new Date(t + "T12:00:00");
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const weekStart = start.getFullYear() + "-" +
+    String(start.getMonth() + 1).padStart(2,"0") + "-" +
+    String(start.getDate()).padStart(2,"0");
+
+  return state.operations.filter(o => {
+    if (p === "today") return o.date === t;
+    if (p === "week") return o.date >= weekStart && o.date <= t;
+    if (p === "month") return o.date.slice(0,7) === t.slice(0,7);
+    return true;
+  });
+}
+
+function sum(ops) {
+  const fields = [
+    "gross","km","fuel","maintenance","emergency",
+    "savings","operating","available","extra","cost"
+  ];
+  const result = {};
+  fields.forEach(k => result[k] = 0);
+  ops.forEach(o => fields.forEach(k => {
+    result[k] += Number(o[k] || 0);
+  }));
+  return result;
+}
+
+function renderHome() {
+  const ops = getOperations("today");
+  const d = sum(ops);
+  const monthOps = getOperations("month");
+  const m = sum(monthOps);
+  const goal = state.settings.goal;
+
+  setText("todayDate", new Date().toLocaleDateString("pt-BR", {
+    weekday:"long", day:"numeric", month:"long", year:"numeric"
+  }));
+  setMoney("homeGross", d.gross);
+  setMoney("homeNet", d.operating);
+  setText("homeKm", decimal(d.km) + " km");
+  setMoney("homeRpk", d.km ? d.gross / d.km : 0);
+  $("homeDistribution").innerHTML = distribution(d);
+
+  setText("goalText", money(d.gross) + " / " + money(goal));
+  const percent = goal > 0 ? d.gross / goal * 100 : 0;
+  $("goalBar").style.width = Math.min(100, percent) + "%";
+  setText("goalRemaining",
+    goal <= 0 ? "Configure sua meta nos ajustes." :
+    d.gross >= goal ? "Meta atingida! " + decimal(percent) + "%" :
+    "Faltam " + money(goal - d.gross) + " · " + decimal(percent) + "%"
+  );
+
+  setMoney("monthGross", m.gross);
+  setMoney("monthNet", m.available);
+  setText("monthKm", decimal(m.km) + " km");
+  setText("monthDays", new Set(monthOps.map(o => o.date)).size);
+}
+
+function walletBalances() {
+  const totals = sum(state.operations);
+  const balances = {};
+  keys.forEach(k => balances[k] = totals[k]);
+  state.movements.forEach(m => {
+    if (keys.includes(m.wallet)) {
+      balances[m.wallet] += m.amount;
+    }
+  });
+  return balances;
+}
+
+function addMovement() {
+  const wallet = $("movementWallet").value;
+  const amount = round(num("movementAmount"));
+  const out = $("movementType").value === "out";
+  if (amount <= 0) return alert("Informe um valor válido.");
+
+  if (out && amount > walletBalances()[wallet] &&
+      !confirm("Esta retirada deixará a reserva negativa. Continuar?")) return;
+
+  const m = {
+    id: uid(), wallet,
+    amount: out ? -amount : amount,
+    date: today(),
+    note: $("movementNote").value || (out ? "Retirada" : "Entrada"),
+    type: "manual"
+  };
+  if (!commit({...state, movements:[...state.movements,m]})) return;
+  $("movementAmount").value = "";
+  $("movementNote").value = "";
+  renderAll();
+  toast("Movimentação registrada!");
+}
+
+function addFuel() {
+  const amount = round(num("fuelAmount"));
+  const liters = num("fuelLiters");
+  const odometer = num("odometer");
+  const date = $("fuelDate").value;
+
+  if (amount <= 0 || liters <= 0 ||
+      !$("odometer").value.trim() ||
+      !Number.isFinite(parse($("odometer").value)) ||
+      !date || date > today()) {
+    return alert("Preencha os dados do abastecimento corretamente.");
+  }
+
+  if (amount > walletBalances().fuel &&
+      !confirm("O abastecimento deixará a reserva negativa. Continuar?")) return;
+
+  const m = {
+    id:uid(), wallet:"fuel",
+    amount:-amount, date,
+    note:"Abastecimento",
+    type:"fuel", liters, odometer,
+    full:$("fullTank").value === "yes"
+  };
+  if (!commit({...state, movements:[...state.movements,m]})) return;
+  ["fuelAmount","fuelLiters","odometer"].forEach(id => $(id).value = "");
+  renderAll();
+  toast("Abastecimento registrado!");
+}
+
+function realConsumption() {
+  const fuels = state.movements
+    .filter(m => m.type === "fuel")
+    .sort((a,b) => a.odometer - b.odometer);
+
+  const full = fuels.map((m,i) => m.full ? i : -1)
+    .filter(i => i >= 0);
+
+  if (full.length < 2) return null;
+
+  const a = full[full.length - 2];
+  const b = full[full.length - 1];
+  const km = fuels[b].odometer - fuels[a].odometer;
+  const liters = fuels.slice(a+1,b+1)
+    .reduce((v,m) => v + m.liters,0);
+
+  return km > 0 && liters > 0 ? km / liters : null;
+}
+
+function deleteMovement(id) {
+  if (!confirm("Excluir esta movimentação e recalcular o saldo?")) return;
+  if (commit({
+    ...state,
+    movements:state.movements.filter(m => m.id !== id)
+  })) {
+    renderAll();
+    toast("Movimentação excluída.");
+  }
+}
+
+function renderWallets() {
+  const b = walletBalances();
+  setMoney("walletTotal", keys.reduce((v,k) => v+b[k],0));
+  $("walletList").innerHTML = keys.map(k =>
+    row(names[k],b[k],b[k]<0?"danger":"")
+  ).join("");
+
+  const real = realConsumption();
+  setText("realConsumption", real === null ? "—" : decimal(real)+" km/l");
+
+  const movements = [...state.movements].reverse();
+  $("movementHistory").innerHTML = movements.length ?
+    movements.map(m => `
+      <div class="history-item">
+        <div class="row" style="padding:0">
+          <div>
+            <strong>${esc(m.note)}</strong>
+            <div class="small">${names[m.wallet]} · ${dateBR(m.date)}</div>
+          </div>
+          <strong class="${m.amount<0?"danger":"green"}">
+            ${m.amount>0?"+":""}${money(m.amount)}
+          </strong>
+        </div>
+        ${m.type==="fuel"?`<div class="caption">${decimal(m.liters)} L · ${decimal(m.odometer)} km · ${money(-m.amount/m.liters)}/l</div>`:""}
+        <button class="mini" style="margin-top:10px" onclick="deleteMovement('${m.id}')">Excluir</button>
+      </div>
+    `).join("") :
+    '<div class="caption">Nenhuma movimentação manual registrada.</div>';
+}
+
+function deleteOperation(id) {
+  if (!confirm("Excluir esta operação? As provisões vinculadas serão removidas das reservas.")) return;
+  if (commit({
+    ...state,
+    operations:state.operations.filter(o => o.id !== id)
+  })) {
+    renderAll();
+    toast("Operação excluída.");
+  }
+}
+
+function renderHistory() {
+  const ops = getOperations(period);
+  const d = sum(ops);
+  setMoney("histGross",d.gross);
+  setMoney("histNet",d.available);
+  setMoney("histOperating",d.operating);
+  setText("histKm",decimal(d.km)+" km");
+  setMoney("histRpk",d.km?d.gross/d.km:0);
+  $("histDistribution").innerHTML = distribution(d);
+
+  document.querySelectorAll("[data-period]").forEach(btn => {
+    btn.classList.toggle("active",btn.dataset.period===period);
+  });
+
+  const days = {};
+  ops.forEach(o => days[o.date]=(days[o.date]||0)+o.gross);
+  const max = Math.max(1,...Object.values(days));
+  $("dailyChart").innerHTML = Object.keys(days).length ?
+    Object.keys(days).sort().map(date=>`
+      <div style="margin-bottom:16px">
+        <div class="row" style="padding:0">
+          <span class="caption">${dateBR(date)}</span>
+          <strong>${money(days[date])}</strong>
+        </div>
+        <div class="progress" style="margin:8px 0">
+          <div style="width:${days[date]/max*100}%"></div>
+        </div>
+      </div>
+    `).join("") :
+    '<div class="caption">Nenhuma operação neste período.</div>';
+
+  $("operationHistory").innerHTML = ops.length ?
+    [...ops].sort((a,b)=>b.date.localeCompare(a.date)).map(o=>`
+      <div class="history-item">
+        <div class="row" style="padding:0">
+          <div>
+            <strong>${dateBR(o.date)}</strong>
+            <div class="small">${decimal(o.km)} km</div>
+          </div>
+          <strong class="green">${money(o.gross)}</strong>
+        </div>
+        <div class="caption" style="margin-top:10px">
+          Disponível para contas: ${money(o.available)}
+        </div>
+        <div class="caption">${esc(o.note)}</div>
+        <details style="margin-top:12px">
+          <summary class="caption">Ver distribuição</summary>
+          ${distribution(o)}
+        </details>
+        <button class="mini" style="margin-top:12px" onclick="deleteOperation('${o.id}')">Excluir operação</button>
+      </div>
+    `).join("") :
+    '<div class="caption">Nenhuma operação registrada.</div>';
+}
+
+const settingsFields = {
+  setPrice:"price",
+  setCons:"cons",
+  setFuel:"fuel",
+  setMaintenance:"maintenance",
+  setEmergency:"emergency",
+  setSavings:"savings",
+  setGoal:"goal"
+};
+
+function fillSettings() {
+  Object.entries(settingsFields).forEach(([id,k])=>{
+    $(id).value=decimal(state.settings[k]);
+  });
+}
+
+function saveSettings() {
+  const next = {};
+  for (const [id,k] of Object.entries(settingsFields)) {
+    const v = parse($(id).value);
+    if (!$(id).value.trim() || !Number.isFinite(v)) {
+      return alert("Verifique todos os campos.");
+    }
+    next[k]=v;
+  }
+  if (next.price<=0 || next.cons<=0 || next.savings>100) {
+    return alert("Preço e consumo devem ser positivos. A reserva financeira deve ficar entre 0 e 100%.");
+  }
+  if (!commit({...state,settings:next})) return;
+  $("price").value=decimal(next.price);
+  $("cons").value=decimal(next.cons);
+  $("rate").value=decimal(next.fuel);
+  calculate();
+  renderAll();
+  toast("Configurações salvas!");
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify({
+    app:"MotoControl",
+    version:2,
+    ...state
+  },null,2)],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url;
+  a.download="MotoControl-backup-"+today()+".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Backup exportado!");
+}
+
+function validBackup(b) {
+  const finite = v => typeof v==="number" && Number.isFinite(v);
+  const validId = v => typeof v==="string" && /^[a-z0-9]+$/.test(v);
+  const validDate = v => typeof v==="string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (!b || b.app!=="MotoControl" || b.version!==2 ||
+      !b.settings || !Array.isArray(b.operations) ||
+      !Array.isArray(b.movements)) return false;
+
+  if (!Object.keys(defaults).every(k=>finite(b.settings[k])&&b.settings[k]>=0) ||
+      b.settings.price<=0 || b.settings.cons<=0 || b.settings.savings>100) return false;
+
+  if (!b.operations.every(o=>
+    o && validId(o.id) && validDate(o.date) &&
+    ["gross","km","fuel","maintenance","emergency","savings","extra","cost"]
+      .every(k=>finite(o[k])&&o[k]>=0) &&
+    finite(o.operating) && finite(o.available)
+  )) return false;
+
+  if (!b.movements.every(m=>
+    m && validId(m.id) && validDate(m.date) &&
+    keys.includes(m.wallet) && finite(m.amount) &&
+    ["manual","fuel"].includes(m.type) &&
+    (m.type!=="fuel" ||
+      (m.wallet==="fuel" && m.amount<0 &&
+       finite(m.liters) && m.liters>0 &&
+       finite(m.odometer) && m.odometer>=0))
+  )) return false;
+
+  return new Set(b.operations.map(o=>o.id)).size===b.operations.length &&
+    new Set(b.movements.map(m=>m.id)).size===b.movements.length;
+}
+
+$("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if (!file) return;
+  try {
+    const b=JSON.parse(await file.text());
+    if (!validBackup(b)) throw new Error("Backup inválido");
+    if (!confirm("Restaurar este backup? Os dados atuais serão substituídos.")) return;
+
+    if (!commit({
+      settings:{...defaults,...b.settings},
+      operations:b.operations,
+      movements:b.movements,
+      draft:{}
+    })) return;
+
+    fillSettings();
+    fillCalc(false);
+    renderAll();
+    toast("Backup restaurado!");
+  } catch(e) {
+    alert("Arquivo de backup inválido ou incompatível.");
+  } finally {
+    $("importFile").value="";
+  }
+});
+
+function clearData() {
+  if (!confirm("Deseja apagar todas as operações e movimentações?")) return;
+  if (!confirm("Esta ação não pode ser desfeita sem um backup. Confirma?")) return;
+  if (!commit({...state,operations:[],movements:[],draft:{}})) return;
+  resetCalc();
+  renderAll();
+  toast("Registros apagados.");
+}
+
+function renderAll() {
+  renderHome();
+  renderWallets();
+  renderHistory();
+}
+
+calcFields.forEach(id=>{
+  $(id).addEventListener("input",calculate);
+});
+
+document.querySelectorAll("[data-rate]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    $("rate").value=decimal(Number(btn.dataset.rate));
+    calculate();
+  });
+});
+
+document.querySelectorAll("[data-period]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    period=btn.dataset.period;
+    renderHistory();
+  });
+});
+
+load();
+$("fuelDate").value=today();
+fillSettings();
+fillCalc();
+renderAll();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("./sw.js")
+      .catch(console.error);
+  });
+}
 </script>
 </body>
 </html>
