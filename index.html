@@ -1,4 +1,8 @@
 
+
+
+
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -306,7 +310,7 @@ footer {
 <main>
 <header>
   <div class="brand">MotoControl</div>
-  <div class="version">V2.0</div>
+  <div class="version">V2.1</div>
 </header>
 
 <!-- INÍCIO -->
@@ -348,6 +352,7 @@ footer {
     <div class="caption" id="goalRemaining"></div>
   </div>
 
+  <div class="card" id="homeFinance"></div>
   <button class="action primary" onclick="show('calc')">
     Registrar operação
   </button>
@@ -584,6 +589,11 @@ footer {
   </div>
 </section>
 
+<section id="finance" class="screen"><div class="eyebrow">GESTÃO FINANCEIRA</div><h1>Financeiro</h1><div class="description">Contas, receitas e planejamento por vencimento.</div>
+<div class="card"><label>Mês de referência</label><input type="month" id="finMonth" onchange="renderFinance()"><div id="finSummary"></div></div>
+<div class="card"><h2>Planejamento inteligente</h2><label>Saldo livre disponível hoje (sem reservas)</label><input id="finCash" inputmode="decimal"><label>Km estimados por dia de trabalho</label><input id="finKm" inputmode="decimal"><label>Dias de trabalho por semana (1 a 7)</label><input id="finDays" type="number" min="1" max="7"><button class="action" onclick="savePlan()">Atualizar planejamento</button><div id="finPlan"></div><div class="caption">Saldo informado manualmente: atualize após receber ou pagar. A meta considera receitas futuras previstas, não garantidas, e distribui os dias de trabalho uniformemente.</div></div>
+<div class="card"><h2>Nova despesa ou receita</h2><form id="finForm"><div class="field"><label>Tipo</label><select id="finType"><option value="expense">Despesa</option><option value="income">Receita</option></select></div><div class="field"><label>Descrição</label><input id="finName" required placeholder="Ex.: Fatura de cartão"></div><div class="field"><label>Titular / credor / fonte</label><input id="finOwner" list="finOwners" placeholder="Ex.: Adaildes"><datalist id="finOwners"></datalist></div><div class="field"><label>Categoria</label><input id="finCategory" list="finCategories" required><datalist id="finCategories"><option>Fatura de cartão de crédito</option><option>Despesa fixa</option><option>Empréstimo</option><option>Financiamento</option><option>Dívida pessoal</option><option>Despesa variável</option><option>Salário</option><option>iFood</option><option>Outros</option></datalist></div><div class="grid"><div class="field"><label>Valor por cobrança (R$)</label><input id="finAmount" inputmode="decimal" required></div><div class="field"><label>Vencimento / previsão</label><input id="finDate" type="date" required></div></div><div class="field"><label>Origem do pagamento</label><select id="finSource"><option>Entregas</option><option>Salário</option><option>Salário + entregas</option><option>Outra fonte</option></select></div><div class="field"><label>Frequência</label><select id="finKind" onchange="finToggle()"><option value="single">Única</option><option value="monthly">Mensal (próximos 12 meses)</option><option value="parts">Parcelada</option></select></div><div id="finParts" class="grid" hidden><div class="field"><label>Parcela atual</label><input id="finPart" type="number" min="1" value="1"></div><div class="field"><label>Total de parcelas</label><input id="finTotal" type="number" min="1" max="360" value="12"></div></div><div class="field"><label>Observações</label><input id="finNote"></div><button class="action primary" type="submit">Cadastrar</button><button class="action" type="button" onclick="resetFin()">Limpar / cancelar edição</button></form><div class="caption">Cadastre a fatura total OU as compras que a compõem, nunca ambos. Receitas de entregas já faturadas são apenas previsões de caixa, não novas operações.</div></div>
+<div class="card"><h2>Contas e recebimentos</h2><div id="finList"></div></div><div class="card"><h2>Compromissos futuros</h2><div id="finFuture"></div></div></section>
 <!-- HISTÓRICO -->
 <section id="history" class="screen">
   <div class="eyebrow">DESEMPENHO</div>
@@ -705,7 +715,7 @@ footer {
   <div class="card">
     <h2>Sobre o MotoControl</h2>
     <div class="caption">
-      Versão 2.0<br>
+      Versão 2.1<br>
       Gestão inteligente da sua operação.<br>
       Desenvolvido para controle financeiro de entregas.
     </div>
@@ -739,6 +749,7 @@ footer {
     </svg>
     Reservas
   </button>
+  <button data-screen="finance" onclick="show('finance')"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Financeiro</button>
   <button data-screen="history" onclick="show('history')">
     <svg viewBox="0 0 24 24">
       <path d="M3 3v18h18M7 16v-4m5 4V8m5 8V4"/>
@@ -814,7 +825,7 @@ let state = {
   settings: {...defaults},
   operations: [],
   movements: [],
-  draft: {}
+  draft: {}, finance: [], plan: {cash:0,km:100,days:6}
 };
 let current = {};
 let period = "month";
@@ -1350,7 +1361,7 @@ function saveSettings() {
 function exportBackup() {
   const blob = new Blob([JSON.stringify({
     app:"MotoControl",
-    version:2,
+    version:2.1,
     ...state
   },null,2)],{type:"application/json"});
   const url = URL.createObjectURL(blob);
@@ -1366,7 +1377,7 @@ function validBackup(b) {
   const finite = v => typeof v==="number" && Number.isFinite(v);
   const validId = v => typeof v==="string" && /^[a-z0-9]+$/.test(v);
   const validDate = v => typeof v==="string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-  if (!b || b.app!=="MotoControl" || b.version!==2 ||
+  if (!b || b.app!=="MotoControl" || ![2,2.1].includes(b.version) ||
       !b.settings || !Array.isArray(b.operations) ||
       !Array.isArray(b.movements)) return false;
 
@@ -1399,17 +1410,19 @@ $("importFile").addEventListener("change",async e=>{
   if (!file) return;
   try {
     const b=JSON.parse(await file.text());
-    if (!validBackup(b)) throw new Error("Backup inválido");
+    if (!validBackup(b) || !validFinance(b)) throw new Error("Backup inválido");
     if (!confirm("Restaurar este backup? Os dados atuais serão substituídos.")) return;
 
     if (!commit({
       settings:{...defaults,...b.settings},
       operations:b.operations,
       movements:b.movements,
-      draft:{}
+      draft:{}, finance:b.finance || [], plan:b.plan || {cash:0,km:100,days:6}
     })) return;
 
     fillSettings();
+    fillPlan();
+    resetFin();
     fillCalc(false);
     renderAll();
     toast("Backup restaurado!");
@@ -1421,10 +1434,12 @@ $("importFile").addEventListener("change",async e=>{
 });
 
 function clearData() {
-  if (!confirm("Deseja apagar todas as operações e movimentações?")) return;
+  if (!confirm("Deseja apagar todas as operações, movimentações e contas financeiras?")) return;
   if (!confirm("Esta ação não pode ser desfeita sem um backup. Confirma?")) return;
-  if (!commit({...state,operations:[],movements:[],draft:{}})) return;
+  if (!commit({...state,operations:[],movements:[],draft:{},finance:[],plan:{cash:0,km:100,days:6}})) return;
   resetCalc();
+  fillPlan();
+  resetFin();
   renderAll();
   toast("Registros apagados.");
 }
@@ -1433,6 +1448,7 @@ function renderAll() {
   renderHome();
   renderWallets();
   renderHistory();
+  renderFinance();
 }
 
 calcFields.forEach(id=>{
@@ -1453,7 +1469,25 @@ document.querySelectorAll("[data-period]").forEach(btn=>{
   });
 });
 
+
+let finEdit=null;
+const finRemaining=x=>round(x.amount-x.paid);
+function validFinance(b){return (b.finance===undefined || (Array.isArray(b.finance)&&b.finance.every(x=>x&&typeof x.id==='string'&&/^[a-z0-9]+$/.test(x.id)&&/^[a-z0-9]+$/.test(x.group)&&['expense','income'].includes(x.type)&&typeof x.name==='string'&&typeof x.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(x.amount)&&x.amount>0&&Number.isFinite(x.paid)&&x.paid>=0&&x.paid<=x.amount)&&new Set(b.finance.map(x=>x.id)).size===b.finance.length))&&(!b.plan||(['cash','km','days'].every(k=>Number.isFinite(b.plan[k])&&b.plan[k]>=0)&&b.plan.days>=1&&b.plan.days<=7));}
+function monthDate(date,offset){const [y,m,d]=date.split('-').map(Number);const a=new Date(y,m-1+offset,1,12);const last=new Date(a.getFullYear(),a.getMonth()+1,0).getDate();return a.getFullYear()+'-'+String(a.getMonth()+1).padStart(2,'0')+'-'+String(Math.min(d,last)).padStart(2,'0');}
+function finToggle(){$('finParts').style.display=$('finKind').value==='parts'?'grid':'none';}
+function resetFin(){finEdit=null;$('finForm').reset();$('finDate').value=today();$('finKind').disabled=false;finToggle();}
+function initFinance(){ $('finMonth').value=today().slice(0,7);resetFin();fillPlan();$('finForm').addEventListener('submit',e=>{e.preventDefault();saveFin();}); }
+function fillPlan(){const p=state.plan||{cash:0,km:100,days:6};$('finCash').value=decimal(p.cash);$('finKm').value=decimal(p.km);$('finDays').value=p.days;}
+function savePlan(){const cash=parse($('finCash').value),km=parse($('finKm').value),days=Number($('finDays').value);if(!Number.isFinite(cash)||!Number.isFinite(km)||!Number.isInteger(days)||days<1||days>7)return alert('Verifique os valores.');if(commit({...state,plan:{cash,km,days}}))renderAll();}
+function saveFin(){const amount=round(parse($('finAmount').value)),name=$('finName').value.trim(),date=$('finDate').value,kind=$('finKind').value;let part=kind==='parts'?Number($('finPart').value):1,total=kind==='parts'?Number($('finTotal').value):kind==='monthly'?12:1;if(!name||!date||!Number.isFinite(amount)||amount<=0||!Number.isInteger(part)||!Number.isInteger(total)||part<1||total<part||total>360)return alert('Confira os campos.');const base={name,owner:$('finOwner').value.trim(),category:$('finCategory').value.trim(),type:$('finType').value,source:$('finSource').value,note:$('finNote').value,amount,date};let list=[...state.finance];if(finEdit){const i=list.findIndex(x=>x.id===finEdit);if(i<0)return;if(amount<list[i].paid)return alert('Valor inferior ao já pago.');list[i]={...list[i],...base};}else{const group=uid();for(let i=part;i<=total;i++)list.push({...base,id:uid(),group,part:i,total,kind,date:monthDate(date,i-part),paid:0,events:[]});}if(commit({...state,finance:list})){resetFin();renderAll();toast('Registro salvo!');}}
+function editFin(id){const x=state.finance.find(x=>x.id===id);if(!x)return;finEdit=id;for(const [k,v] of Object.entries({Type:x.type,Name:x.name,Owner:x.owner,Category:x.category,Amount:decimal(x.amount),Date:x.date,Source:x.source,Note:x.note}))$('fin'+k).value=v||'';$('finKind').value='single';$('finKind').disabled=true;finToggle();$('finForm').scrollIntoView();}
+function payFin(id){const x=state.finance.find(x=>x.id===id);if(!x)return;const raw=prompt(x.type==='income'?'Valor recebido':'Valor pago',decimal(finRemaining(x)));if(raw===null)return;const a=round(parse(raw));if(!Number.isFinite(a)||a<=0||a>finRemaining(x))return alert('Valor inválido.');const p=state.plan;const next={...state,finance:state.finance.map(y=>y.id===id?{...y,paid:round(y.paid+a),events:[...(y.events||[]),{date:today(),amount:a}]}:y)};if(commit(next)){renderAll();toast('Registrado. Atualize o saldo livre se necessário.');}}
+function delFin(id){if(confirm('Excluir somente este vencimento e seu histórico de pagamento?')&&commit({...state,finance:state.finance.filter(x=>x.id!==id)}))renderAll();}
+function settleFin(id){const x=state.finance.find(x=>x.id===id);if(!x||x.type!=='expense')return;const group=state.finance.filter(y=>y.group===x.group&&finRemaining(y)>0);const total=round(group.reduce((a,y)=>a+finRemaining(y),0));const raw=prompt('Valor efetivo para quitar todos os vencimentos deste cadastro (saldo nominal '+money(total)+')',decimal(total));if(raw===null)return;const a=round(parse(raw));if(!Number.isFinite(a)||a<0||a>total)return alert('Valor inválido.');if(!confirm('Confirmar quitação de '+group.length+' vencimentos por '+money(a)+'?'))return;let left=a;const ids=new Set(group.map(y=>y.id));const list=state.finance.map(y=>{if(!ids.has(y.id))return y;const rem=finRemaining(y),cash=Math.min(left,rem);left=round(left-cash);return {...y,paid:y.amount,discount:round((y.discount||0)+rem-cash),events:[...(y.events||[]),{date:today(),amount:cash,discount:round(rem-cash)}]};});if(commit({...state,finance:list})){renderAll();toast('Quitação registrada. Atualize o saldo livre.');}}
+function renderFinance(){const list=state.finance||[],month=$('finMonth').value||today().slice(0,7),t=today();const selected=list.filter(x=>x.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));const exp=selected.filter(x=>x.type==='expense'),inc=selected.filter(x=>x.type==='income');const sumF=(a,f)=>round(a.reduce((v,x)=>v+f(x),0));$('finSummary').innerHTML=row('Despesas do mês',sumF(exp,x=>x.amount))+row('Pago efetivamente',sumF(exp,x=>x.paid-(x.discount||0)))+row('Descontos de quitação',sumF(exp,x=>x.discount||0))+row('Pendente',sumF(exp,finRemaining))+row('Receitas previstas',sumF(inc,x=>x.amount))+row('Recebido',sumF(inc,x=>x.paid))+row('A receber',sumF(inc,finRemaining));$('finOwners').innerHTML=[...new Set(list.map(x=>x.owner).filter(Boolean))].map(x=>'<option value="'+esc(x)+'"></option>').join('');$('finList').innerHTML=selected.map(x=>`<div class="history-item"><div class="row"><div style="min-width:0;overflow-wrap:anywhere"><strong style="white-space:normal">${esc(x.name)}</strong><div class="caption">${esc(x.owner)} · ${esc(x.category)} · ${dateBR(x.date)}${x.kind==='parts'?' · '+x.part+'/'+x.total:''}</div><div class="small">${finRemaining(x)<=0?(x.type==='income'?'Recebido':'Quitado'):x.date<t?'Atrasado':'Pendente'} · ${esc(x.source)}</div></div><strong>${money(finRemaining(x))}</strong></div><div class="caption">Original: ${money(x.amount)} · Baixado: ${money(x.paid)} · ${esc(x.note)}</div>${finRemaining(x)>0?`<button class="mini" onclick="payFin('${x.id}')">${x.type==='income'?'Receber':'Pagar'}</button> `:''}<button class="mini" onclick="editFin('${x.id}')">Editar</button> <button class="mini" onclick="delFin('${x.id}')">Excluir</button> ${x.type==='expense'&&x.kind!=='monthly'&&finRemaining(x)>0?`<button class="mini" onclick="settleFin('${x.id}')">Quitar cadastro</button>`:''}</div>`).join('')||'<div class="caption">Nenhum registro neste mês.</div>';const future=[...new Set([month,...list.filter(x=>x.date.slice(0,7)>=month).map(x=>x.date.slice(0,7))])].sort();$('finFuture').innerHTML=future.map(m=>{const a=list.filter(x=>x.date.startsWith(m));return row(m.split('-').reverse().join('/')+' · saldo previsto',sumF(a,x=>(x.type==='income'?1:-1)*finRemaining(x)));}).join('');const p=state.plan||{cash:0,km:100,days:6};const pending=list.filter(x=>x.type==='expense'&&finRemaining(x)>0).sort((a,b)=>a.date.localeCompare(b.date));let need=0,deadline=null;for(const x of pending){const due=x.date<t?t:x.date;const debt=sumF(pending.filter(y=>y.date<=due),finRemaining);const receipts=sumF(list.filter(y=>y.type==='income'&&y.date>=t&&y.date<=due),finRemaining);const days=Math.max(1,Math.floor((Date.parse(due)-Date.parse(t))/86400000*p.days/7)+1);const daily=Math.max(0,debt-p.cash-receipts)/days;if(daily>need){need=daily;deadline=due;}}const s=state.settings;const gross=need>0&&s.savings<100?Math.ceil((need/(1-s.savings/100)+p.km*(s.fuel+s.maintenance+s.emergency))*100)/100:0;$('finPlan').innerHTML=row('Meta líquida diária',need)+(need>0&&s.savings>=100?'<div class="notice">Meta inviável com reserva de 100%.</div>':row('Meta bruta diária',gross,'green'))+(deadline?'<div class="caption">Prazo crítico: '+dateBR(deadline)+'</div>':'<div class="caption">Nenhum déficit previsto.</div>');$('homeFinance').innerHTML=row('Meta financeira bruta estimada',gross,'green')+'<button class="action" onclick="show(&quot;finance&quot;)">Abrir financeiro</button>';}
+
 load();
+initFinance();
 $("fuelDate").value=today();
 fillSettings();
 fillCalc();
@@ -1468,3 +1502,6 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+
+
+
