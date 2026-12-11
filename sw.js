@@ -1,5 +1,5 @@
 
-const CACHE = "motocontrol-v1";
+const CACHE = "motocontrol-v2";
 
 const FILES = [
   "./",
@@ -10,43 +10,62 @@ const FILES = [
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(FILES))
+      .then(cache => cache.addAll(
+        FILES.map(file =>
+          new Request(file, { cache: "reload" })
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys.filter(key => key !== CACHE)
-          .map(key => caches.delete(key))
+    caches.keys()
+      .then(keys =>
+        Promise.all(
+          keys.filter(key =>
+            key.startsWith("motocontrol-") &&
+            key !== CACHE
+          ).map(key => caches.delete(key))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+
+  if (request.method !== "GET") return;
+
+  if (
+    new URL(request.url).origin !==
+    self.location.origin
+  ) return;
 
   event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        if (response.ok &&
-            new URL(event.request.url).origin === self.location.origin) {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache =>
-            cache.put(event.request, copy)
-          );
+    fetch(request)
+      .then(async response => {
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
         }
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request);
+        const cache = await caches.open(CACHE);
+        const cached = await cache.match(request);
+
         if (cached) return cached;
-        if (event.request.mode === "navigate") {
-          return caches.match("./index.html");
+
+        if (request.mode === "navigate") {
+          const fallback = await cache.match(
+            "./index.html"
+          );
+          if (fallback) return fallback;
         }
+
         return Response.error();
       })
   );
