@@ -1,5 +1,5 @@
 
-const CACHE = "motocontrol-v2.1";
+const CACHE = "motocontrol-v2.1.1";
 
 const FILES = [
   "./",
